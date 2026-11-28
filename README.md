@@ -1,3 +1,9 @@
+<p>
+  <a href="https://dynamicqr.io/docs/mcp">
+    <img src="https://dynamicqr.io/images/logo/brand.png" alt="DynamicQR" height="40" />
+  </a>
+</p>
+
 # DynamicQR MCP Server
 
 Official **Model Context Protocol (MCP)** server integration and zero-dependency stdio bridge for [DynamicQR](https://dynamicqr.io).
