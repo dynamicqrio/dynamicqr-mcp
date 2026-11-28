@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/**
+ * Zero-dependency stdio-to-Streamable-HTTP bridge for the DynamicQR MCP server.
+ * Reads newline-delimited JSON-RPC 2.0 messages from stdin, forwards them to
+ * https://dynamicqr.io/mcp (or DYNAMICQR_MCP_URL), and writes responses to stdout.
+ */
+import readline from 'node:readline';
+
+const endpoint = (process.env.DYNAMICQR_MCP_URL || 'https://dynamicqr.io/mcp').trim();
+const apiKey = (process.env.DYNAMICQR_API_KEY || '').trim();
+
+if (!apiKey) {
+  process.stderr.write(
+    'Error: DYNAMICQR_API_KEY is required. Create a key at https://dynamicqr.io/api-keys\n',
+  );
+  process.exit(1);
+}
+
+const rl = readline.createInterface({
+  input: process.stdin,
+  crlfDelay: Infinity,
+});
+
+let queue = Promise.resolve();
+
+rl.on('line', (rawLine) => {
+  const line = rawLine.trim();
+  if (!line) return;
+
+  queue = queue.then(() => forwardMessage(line));
+});
+
+async function forwardMessage(line) {
+  let parsed;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    writeResponse({
+      jsonrpc: '2.0',
+      error: { code: -32700, message: 'Parse error: invalid JSON on stdin.' },
+    });
+    return;
+  }
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'User-Agent': 'dynamicqr-mcp-bridge/1.0.0',
+      },
+      body: line,
+    });
+
+    // Notifications return 202 Accepted with no body.
+    if (res.status === 202 || res.status === 204) {
+      return;
+    }
+
+    const text = await res.text();
+    if (!text.trim()) {
+      return;
+    }
+
+    if (!res.ok) {
+      if (parsed && parsed.id !== undefined) {
+        writeResponse({
+          jsonrpc: '2.0',
+          id: parsed.id,
+          error: {
+            code: -32000,
+            message: `HTTP ${res.status} from ${endpoint}: ${text.slice(0, 300)}`,
+          },
+        });
+      }
+      return;
+    }
+
+    // Preserve compact single-line JSON-RPC framing on stdout.
+    const json = JSON.parse(text);
+    writeResponse(json);
+  } catch (err) {
+    if (parsed && parsed.id !== undefined) {
+      writeResponse({
+        jsonrpc: '2.0',
+        id: parsed.id,
+        error: {
+          code: -32001,
+          message: `Network error calling ${endpoint}: ${err instanceof Error ? err.message : String(err)}`,
+        },
+      });
+    }
+  }
+}
+
+function writeResponse(payload) {
+  process.stdout.write(`${JSON.stringify(payload)}\n`);
+}

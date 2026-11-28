@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "dynamicqr": {
+      "url": "https://dynamicqr.io/mcp",
+      "headers": {
+        "Authorization": "Bearer dqr_live_YOUR_API_KEY"
+      }
+    }
+  }
+}

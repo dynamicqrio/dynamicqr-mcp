@@ -1,0 +1,38 @@
+{
+  "name": "@dynamicqrio/mcp",
+  "version": "1.0.0",
+  "description": "Official DynamicQR Model Context Protocol (MCP) stdio-to-HTTP bridge for Claude, Cursor, Windsurf, and AI agents.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://dynamicqr.io/docs/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dynamicqrio/dynamicqr-mcp.git"
+  },
+  "bin": {
+    "dynamicqr-mcp": "./bin/dynamicqr-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "configs/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "qr-code",
+    "dynamic-qr-code",
+    "dynamicqr",
+    "claude",
+    "cursor",
+    "ai-agents"
+  ]
+}
