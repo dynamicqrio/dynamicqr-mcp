@@ -8,11 +8,34 @@ import readline from 'node:readline';
 
 const endpoint = (process.env.DYNAMICQR_MCP_URL || 'https://dynamicqr.io/mcp').trim();
 const apiKey = (process.env.DYNAMICQR_API_KEY || '').trim();
+const timeoutMs = 30_000;
 
 if (!apiKey) {
   process.stderr.write(
     'Error: DYNAMICQR_API_KEY is required. Create a key at https://dynamicqr.io/api-keys\n',
   );
+  process.exit(1);
+}
+
+if (/[\r\n]/.test(apiKey)) {
+  process.stderr.write('Error: DYNAMICQR_API_KEY must not contain newline characters.\n');
+  process.exit(1);
+}
+
+let parsedEndpoint;
+try {
+  parsedEndpoint = new URL(endpoint);
+} catch {
+  process.stderr.write('Error: DYNAMICQR_MCP_URL must be a valid URL.\n');
+  process.exit(1);
+}
+const isLocalDev =
+  parsedEndpoint.protocol === 'http:' &&
+  (parsedEndpoint.hostname === 'localhost' ||
+    parsedEndpoint.hostname === '127.0.0.1' ||
+    parsedEndpoint.hostname === '[::1]');
+if (parsedEndpoint.protocol !== 'https:' && !isLocalDev) {
+  process.stderr.write('Error: DYNAMICQR_MCP_URL must use https:// (http:// is only allowed for localhost).\n');
   process.exit(1);
 }
 
@@ -45,11 +68,13 @@ async function forwardMessage(line) {
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'User-Agent': 'dynamicqr-mcp-bridge/1.0.0',
+        Accept: 'application/json, text/event-stream',
+        'User-Agent': 'dynamicqr-mcp-bridge/1.0.1',
       },
       body: line,
     });

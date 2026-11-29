@@ -72,3 +72,22 @@ test('stdio bridge forwards JSON-RPC requests with Bearer auth and handles 202 n
   assert.equal(outLines[1].id, 2);
   assert.equal(outLines[1].result.echo, 'tools/list');
 });
+
+test('stdio bridge rejects non-HTTPS remote MCP URLs to protect API keys', async () => {
+  const child = spawn(process.execPath, [bridgePath], {
+    env: {
+      ...process.env,
+      DYNAMICQR_API_KEY: 'dqr_live_test_token',
+      DYNAMICQR_MCP_URL: 'http://evil.example.com/mcp',
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (c) => (stderr += c));
+
+  const code = await new Promise((resolve) => child.on('exit', resolve));
+  assert.equal(code, 1);
+  assert.match(stderr, /must use https:\/\//);
+});
