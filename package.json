@@ -1,6 +1,6 @@
 {
   "name": "@dynamicqrio/mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official DynamicQR Model Context Protocol (MCP) stdio-to-HTTP bridge for Claude, Cursor, Windsurf, and AI agents.",
   "type": "module",
   "license": "MIT",
